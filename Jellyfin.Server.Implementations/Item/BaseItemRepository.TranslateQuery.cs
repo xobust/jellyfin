@@ -478,6 +478,17 @@ public sealed partial class BaseItemRepository
             baseQuery = baseQuery.Where(e => e.ExternalId == filter.ExternalId);
         }
 
+        if (!string.IsNullOrWhiteSpace(filter.SegmentUuid))
+        {
+            baseQuery = baseQuery.Where(e => e.SegmentUuid == filter.SegmentUuid);
+        }
+
+        if (filter.HasOrderedChapters.HasValue)
+        {
+            var hasOrderedChapters = filter.HasOrderedChapters.Value;
+            baseQuery = baseQuery.Where(e => e.HasOrderedChapters == hasOrderedChapters);
+        }
+
         if (!string.IsNullOrWhiteSpace(filter.Name))
         {
             var cleanName = filter.Name.GetCleanValue();

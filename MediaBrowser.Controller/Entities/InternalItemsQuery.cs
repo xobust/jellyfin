@@ -388,6 +388,16 @@ namespace MediaBrowser.Controller.Entities
 
         public string? ExternalId { get; set; }
 
+        /// <summary>
+        /// Gets or sets the Matroska SegmentUUID (lowercase hex) to match against <c>BaseItems.SegmentUuid</c>.
+        /// </summary>
+        public string? SegmentUuid { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether to only return items that do (true) or do not (false) have Matroska ordered chapters.
+        /// </summary>
+        public bool? HasOrderedChapters { get; set; }
+
         public Guid[] AlbumIds { get; set; }
 
         public Guid[] ArtistIds { get; set; }
