@@ -27,6 +27,7 @@ using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaSegments;
 using MediaBrowser.Controller.Persistence;
 using MediaBrowser.Controller.Providers;
+using MediaBrowser.Controller.Streaming;
 using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
@@ -242,6 +243,12 @@ namespace MediaBrowser.Controller.Entities
         /// </summary>
         [JsonIgnore]
         public string SegmentUuid { get; set; }
+
+        /// <summary>
+        /// Gets or sets the resolved ordered-chapter virtual playback timeline for the item, when available.
+        /// </summary>
+        [JsonIgnore]
+        public OrderedChapterTimelineResult OrderedChapterTimeline { get; set; }
 
         [JsonIgnore]
         public ExtraType? ExtraType { get; set; }
@@ -1238,8 +1245,21 @@ namespace MediaBrowser.Controller.Entities
             // The source belonging to the item being queried sorts first so it is the default the client plays.
             var selfId = Id.ToString("N", CultureInfo.InvariantCulture);
 
+            // Matroska ordered chapters: add the virtual edition (parts of this and linked files) as the default source,
+            // keeping the physical file as an alternative.
+            if (ConfigurationManager?.Configuration.EnableOrderedChapters == true && HasOrderedChapters && OrderedChapterTimeline is not null)
+            {
+                var physical = result.FirstOrDefault(i => string.Equals(i.Id, selfId, StringComparison.OrdinalIgnoreCase));
+                var ordered = physical is null ? null : OrderedEditionMediaSource.TryCreate(Id, OrderedChapterTimeline, physical);
+                if (ordered is not null)
+                {
+                    result.Add(ordered);
+                }
+            }
+
             return result
-                .OrderByDescending(i => string.Equals(i.Id, selfId, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(i => i.IsOrderedEdition)
+                .ThenByDescending(i => string.Equals(i.Id, selfId, StringComparison.OrdinalIgnoreCase))
                 .ThenBy(i => i.VideoType == VideoType.VideoFile ? 0 : 1)
                 .ThenBy(i => i.Video3DFormat.HasValue ? 1 : 0)
                 .ThenByDescending(i => i, new MediaSourceWidthComparator())

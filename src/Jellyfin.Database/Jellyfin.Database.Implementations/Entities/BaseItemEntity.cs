@@ -168,6 +168,11 @@ public class BaseItemEntity
 
     public string? SegmentUuid { get; set; }
 
+    /// <summary>
+    /// Gets or sets the resolved Matroska ordered-chapters timeline as JSON (parts, missing time, layout item), built at scan time.
+    /// </summary>
+    public string? OrderedTimelineJson { get; set; }
+
     public ICollection<PeopleBaseItemMap>? Peoples { get; set; }
 
     public ICollection<UserData>? UserData { get; set; }

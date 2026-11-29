@@ -1,7 +1,10 @@
 using System;
+using System.Text.Json;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Server.Implementations.Item;
 using MediaBrowser.Controller;
+using MediaBrowser.Controller.Entities.Movies;
+using MediaBrowser.Controller.Streaming;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -68,5 +71,57 @@ public class BaseItemRepositoryTests
 
         // Assert
         Assert.NotNull(result);
+    }
+
+    [Fact]
+    public void Map_EntityToBaseItem_SetsMatroskaFields()
+    {
+        var entity = new BaseItemEntity
+        {
+            Id = Guid.NewGuid(),
+            Type = "MediaBrowser.Controller.Entities.Movies.Movie",
+            HasOrderedChapters = true,
+            SegmentUuid = "0102030405060708090a0b0c0d0e0f10"
+        };
+
+        var movie = new Movie { Id = entity.Id };
+        BaseItemRepository.Map(entity, movie, null, NullLogger.Instance);
+
+        Assert.True(movie.HasOrderedChapters);
+        Assert.Equal("0102030405060708090a0b0c0d0e0f10", movie.SegmentUuid);
+    }
+
+    [Fact]
+    public void Map_OrderedTimeline_RoundTripsThroughEntityJson()
+    {
+        var mainId = Guid.NewGuid();
+        var timeline = new OrderedChapterTimelineResult(
+            new[]
+            {
+                new OrderedTimelinePart(Guid.NewGuid(), "/lib/OP.mkv", 0L, 50_000_000L, false),
+                new OrderedTimelinePart(mainId, "/lib/ep01.mkv", 33_000_000L, 177_000_000L, false)
+            },
+            0,
+            mainId,
+            "/lib/ep01.mkv");
+        var entity = new BaseItemEntity
+        {
+            Id = mainId,
+            Type = "MediaBrowser.Controller.Entities.Movies.Movie",
+            HasOrderedChapters = true,
+            OrderedTimelineJson = JsonSerializer.Serialize(timeline)
+        };
+
+        var movie = new Movie { Id = mainId };
+        BaseItemRepository.Map(entity, movie, null, NullLogger.Instance);
+
+        Assert.NotNull(movie.OrderedChapterTimeline);
+        Assert.Equal(timeline.Parts, movie.OrderedChapterTimeline!.Parts);
+
+        // A corrupt stored value must not break item loading.
+        entity.OrderedTimelineJson = "{not json";
+        var other = new Movie { Id = mainId };
+        BaseItemRepository.Map(entity, other, null, NullLogger.Instance);
+        Assert.Null(other.OrderedChapterTimeline);
     }
 }

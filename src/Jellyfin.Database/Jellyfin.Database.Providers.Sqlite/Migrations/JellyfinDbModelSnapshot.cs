@@ -267,6 +267,9 @@ namespace Jellyfin.Server.Implementations.Migrations
                     b.Property<string>("OfficialRating")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OrderedTimelineJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("OriginalLanguage")
                         .HasColumnType("TEXT");
 

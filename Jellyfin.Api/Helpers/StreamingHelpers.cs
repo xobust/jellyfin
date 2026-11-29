@@ -164,7 +164,10 @@ public static class StreamingHelpers
 
         encodingHelper.AttachMediaSourceInfo(state, encodingOptions, mediaSource, url);
 
-        state.HasOrderedChapters = item.HasOrderedChapters && serverConfigurationManager.Configuration.EnableOrderedChapters;
+        // Only the virtual ordered-edition source is played from the stitched timeline; the physical file plays as is.
+        state.HasOrderedChapters = item.HasOrderedChapters
+            && serverConfigurationManager.Configuration.EnableOrderedChapters
+            && mediaSource?.IsOrderedEdition == true;
         if (state.HasOrderedChapters)
         {
             // The timeline goes through a filtergraph, so neither stream can be copied.

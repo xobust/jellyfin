@@ -15,6 +15,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Audio;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.LiveTv;
+using MediaBrowser.Controller.Streaming;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.LiveTv;
 using Microsoft.Extensions.Logging;
@@ -33,6 +34,24 @@ public static class BaseItemMapper
     /// so that we can de-serialize properly when we don't have strong types.
     /// </summary>
     private static readonly ConcurrentDictionary<string, Type?> _typeMap = new ConcurrentDictionary<string, Type?>();
+
+    private static OrderedChapterTimelineResult? DeserializeOrderedTimeline(string? json)
+    {
+        if (string.IsNullOrEmpty(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<OrderedChapterTimelineResult>(json);
+        }
+        catch (JsonException)
+        {
+            // Stale or corrupt value: the next scan rebuilds it.
+            return null;
+        }
+    }
 
     private static UserData[] DetachUserData(BaseItemEntity entity)
     {
@@ -123,6 +142,7 @@ public static class BaseItemMapper
         dto.Height = entity.Height.GetValueOrDefault();
         dto.HasOrderedChapters = entity.HasOrderedChapters;
         dto.SegmentUuid = entity.SegmentUuid;
+        dto.OrderedChapterTimeline = DeserializeOrderedTimeline(entity.OrderedTimelineJson);
         dto.UserData = DetachUserData(entity);
 
         if (entity.Provider is not null)
@@ -316,6 +336,9 @@ public static class BaseItemMapper
         entity.Height = dto.Height;
         entity.HasOrderedChapters = dto.HasOrderedChapters;
         entity.SegmentUuid = dto.SegmentUuid;
+        entity.OrderedTimelineJson = dto.OrderedChapterTimeline is null
+            ? null
+            : JsonSerializer.Serialize(dto.OrderedChapterTimeline);
         entity.Provider = dto.ProviderIds.Select(e => new BaseItemProvider()
         {
             Item = entity,

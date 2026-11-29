@@ -128,6 +128,12 @@ namespace MediaBrowser.Model.Dto
 
         public bool HasSegments { get; set; }
 
+        /// <summary>
+        /// Gets or sets a value indicating whether this source is the virtual playback of a Matroska ordered-chapters edition
+        /// (parts of this and other files stitched together), as opposed to the physical file.
+        /// </summary>
+        public bool IsOrderedEdition { get; set; }
+
         [JsonIgnore]
         public MediaStream VideoStream
         {
