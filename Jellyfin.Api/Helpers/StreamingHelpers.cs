@@ -164,6 +164,18 @@ public static class StreamingHelpers
 
         encodingHelper.AttachMediaSourceInfo(state, encodingOptions, mediaSource, url);
 
+        state.HasOrderedChapters = item.HasOrderedChapters && serverConfigurationManager.Configuration.EnableOrderedChapters;
+        if (state.HasOrderedChapters)
+        {
+            // The timeline goes through a filtergraph, so neither stream can be copied.
+            streamingRequest.AllowVideoStreamCopy = false;
+            streamingRequest.AllowAudioStreamCopy = false;
+            streamingRequest.EnableAutoStreamCopy = false;
+        }
+
+        state.LibraryItemId = item.Id;
+        state.LibraryItemPath = item.Path ?? string.Empty;
+
         string? containerInternal = Path.GetExtension(state.RequestedUrl);
 
         if (string.IsNullOrEmpty(containerInternal)

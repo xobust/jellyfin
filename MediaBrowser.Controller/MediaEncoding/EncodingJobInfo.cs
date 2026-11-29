@@ -130,6 +130,37 @@ namespace MediaBrowser.Controller.MediaEncoding
 
         public string InputContainer { get; set; }
 
+        /// <summary>
+        /// Gets or sets a value indicating whether the library item uses Matroska ordered chapters.
+        /// </summary>
+        public bool HasOrderedChapters { get; set; }
+
+        /// <summary>
+        /// Gets or sets the library item id for the primary playback item.
+        /// </summary>
+        public Guid LibraryItemId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the resolved filesystem path for <see cref="LibraryItemId"/> (primary Matroska file).
+        /// </summary>
+        public string LibraryItemPath { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the ordered-chapter inputs were emitted into the current command line.
+        /// Reset at the start of each <see cref="EncodingHelper.GetInputArgument"/> call.
+        /// </summary>
+        public bool OrderedChapterInputsEmitted { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the ordered-chapter plan has been resolved for this job.
+        /// </summary>
+        public bool OrderedChapterResolved { get; set; }
+
+        /// <summary>
+        /// Gets or sets the resolved ordered-chapter plan, or null when the job uses the primary file.
+        /// </summary>
+        public OrderedChapterTranscodePlan OrderedChapterPlan { get; set; }
+
         public IsoType? IsoType { get; set; }
 
         public BaseEncodingJobOptions BaseRequest { get; set; }

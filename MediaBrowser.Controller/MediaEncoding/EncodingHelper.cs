@@ -20,6 +20,7 @@ using Jellyfin.Extensions;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Extensions;
 using MediaBrowser.Controller.IO;
+using MediaBrowser.Controller.Streaming;
 using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.Dlna;
 using MediaBrowser.Model.Dto;
@@ -27,6 +28,7 @@ using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.MediaInfo;
 using MediaBrowser.Model.Session;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using IConfigurationManager = MediaBrowser.Common.Configuration.IConfigurationManager;
 
 namespace MediaBrowser.Controller.MediaEncoding
@@ -64,6 +66,8 @@ namespace MediaBrowser.Controller.MediaEncoding
         private readonly IConfiguration _config;
         private readonly IConfigurationManager _configurationManager;
         private readonly IPathManager _pathManager;
+        private readonly IOrderedChapterTimelineBuilder _orderedChapterTimelineBuilder;
+        private readonly ILogger<EncodingHelper> _logger;
 
         // i915 hang was fixed by linux 6.2 (3f882f2)
         private readonly Version _minKerneli915Hang = new Version(5, 18);
@@ -165,7 +169,9 @@ namespace MediaBrowser.Controller.MediaEncoding
             ISubtitleEncoder subtitleEncoder,
             IConfiguration config,
             IConfigurationManager configurationManager,
-            IPathManager pathManager)
+            IPathManager pathManager,
+            IOrderedChapterTimelineBuilder orderedChapterTimelineBuilder,
+            ILogger<EncodingHelper> logger)
         {
             _appPaths = appPaths;
             _mediaEncoder = mediaEncoder;
@@ -173,6 +179,8 @@ namespace MediaBrowser.Controller.MediaEncoding
             _config = config;
             _configurationManager = configurationManager;
             _pathManager = pathManager;
+            _orderedChapterTimelineBuilder = orderedChapterTimelineBuilder;
+            _logger = logger;
         }
 
         private enum DynamicHdrMetadataRemovalPlan
@@ -1250,6 +1258,8 @@ namespace MediaBrowser.Controller.MediaEncoding
         /// <returns>Input arguments.</returns>
         public string GetInputArgument(EncodingJobInfo state, EncodingOptions options, string segmentContainer)
         {
+            state.OrderedChapterInputsEmitted = false;
+
             var arg = new StringBuilder();
             var inputVidHwaccelArgs = GetInputVideoHwaccelArgs(state, options);
 
@@ -1276,7 +1286,7 @@ namespace MediaBrowser.Controller.MediaEncoding
                     .Append(concatFilePath)
                     .Append("\" ");
             }
-            else
+            else if (!TryAppendOrderedChapterMainInput(state, options, segmentContainer, arg))
             {
                 arg.Append(" -i ")
                     .Append(_mediaEncoder.GetInputPathArgument(state));
@@ -3099,6 +3109,12 @@ namespace MediaBrowser.Controller.MediaEncoding
             var maxTime = state.RunTimeTicks ?? 0;
             var seekParam = string.Empty;
 
+            // Ordered-chapter jobs seek per input (-ss on every part) and place output with -output_ts_offset.
+            if (ResolveOrderedChapterPlan(state, options, segmentContainer) is not null)
+            {
+                return seekParam;
+            }
+
             if (time > 0)
             {
                 // For direct streaming/remuxing, HLS segments start at keyframes.
@@ -3138,6 +3154,12 @@ namespace MediaBrowser.Controller.MediaEncoding
         /// <returns>System.String.</returns>
         public string GetMapArgs(EncodingJobInfo state)
         {
+            // DynamicHlsController builds the map args before the input args, so the plan is resolved here too.
+            if (ResolveOrderedChapterPlan(state, null, null) is { } orderedPlan)
+            {
+                return GetOrderedChapterMapArgs(orderedPlan);
+            }
+
             // If we don't have known media info
             // If input is video, use -sn to drop subtitles
             // Otherwise just return empty
@@ -6513,6 +6535,12 @@ namespace MediaBrowser.Controller.MediaEncoding
             var videoStream = state.VideoStream;
             var mediaSource = state.MediaSource;
             if (videoStream is null || mediaSource is null)
+            {
+                return null;
+            }
+
+            // Ordered-chapter inputs go through a software filtergraph (concat), so they are decoded in software.
+            if (ResolveOrderedChapterPlan(state, options, null) is not null)
             {
                 return null;
             }

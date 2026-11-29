@@ -72,7 +72,9 @@ public class HlsPrerollTests
             Mock.Of<ISubtitleEncoder>(),
             Mock.Of<IConfiguration>(),
             Mock.Of<IConfigurationManager>(),
-            Mock.Of<IPathManager>());
+            Mock.Of<IPathManager>(),
+            Mock.Of<MediaBrowser.Controller.Streaming.IOrderedChapterTimelineBuilder>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<EncodingHelper>.Instance);
     }
 
     private static EncodingJobInfo CreateState(TranscodingJobType type = TranscodingJobType.Hls) => new(type)
