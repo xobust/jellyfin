@@ -202,4 +202,40 @@ public class OrderedChapterTranscodePlannerTests
 
         Assert.True(result);
     }
+
+    [Fact]
+    public void ShouldAttemptOrderedChapterTranscode_ReturnsTrue_WhenSubtitleIsDeliveredExternally()
+    {
+        var helper = new EncodingHelper(
+            Mock.Of<IApplicationPaths>(),
+            Mock.Of<IMediaEncoder>(),
+            Mock.Of<ISubtitleEncoder>(),
+            new ConfigurationBuilder().Build(),
+            Mock.Of<IConfigurationManager>(),
+            Mock.Of<IPathManager>(),
+            Mock.Of<IOrderedChapterTimelineBuilder>(),
+            NullLogger<EncodingHelper>.Instance);
+
+        var state = new EncodingJobInfo(TranscodingJobType.Hls)
+        {
+            HasOrderedChapters = true,
+            IsInputVideo = true,
+            InputContainer = "mkv",
+            InputProtocol = MediaProtocol.File,
+            MediaSource = new MediaSourceInfo { VideoType = VideoType.VideoFile },
+            VideoStream = new MediaStream { Type = MediaStreamType.Video, Index = 0 },
+            SubtitleStream = new MediaStream { Type = MediaStreamType.Subtitle, Index = 1, Codec = "srt" },
+            SubtitleDeliveryMethod = SubtitleDeliveryMethod.External,
+            BaseRequest = new BaseEncodingJobOptions(),
+            LibraryItemId = MainId,
+            LibraryItemPath = "/a.mkv"
+        };
+
+        var method = typeof(EncodingHelper).GetMethod("ShouldAttemptOrderedChapterTranscode", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        Assert.NotNull(method);
+        var result = (bool)method.Invoke(helper, [state, "mkv"])!;
+
+        Assert.True(result);
+    }
 }

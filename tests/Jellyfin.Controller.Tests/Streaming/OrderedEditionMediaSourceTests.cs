@@ -42,8 +42,11 @@ public class OrderedEditionMediaSourceTests
         {
             new() { Type = MediaStreamType.Video, Index = 0, Codec = "h264" },
             new() { Type = MediaStreamType.Audio, Index = 1, Codec = "aac" },
-            new() { Type = MediaStreamType.Subtitle, Index = 2, Codec = "srt" }
-        }
+            new() { Type = MediaStreamType.Subtitle, Index = 2, Codec = "srt" },
+            new() { Type = MediaStreamType.Subtitle, Index = 3, Codec = "hdmv_pgs_subtitle" }
+        },
+        DefaultSubtitleStreamIndex = 3,
+        MediaAttachments = [new MediaAttachment { Index = 4, FileName = "font.ttf" }]
     };
 
     [Fact]
@@ -60,8 +63,7 @@ public class OrderedEditionMediaSourceTests
         Assert.Equal(OrderedEditionMediaSource.GetSourceId(MainId, 0), source.Id);
         Assert.NotEqual(MainId.ToString("N"), source.Id);
         Assert.True(Guid.TryParseExact(source.Id, "N", out _), "source id must stay a GUID");
-        Assert.DoesNotContain(source.MediaStreams, s => s.Type == MediaStreamType.Subtitle);
-        Assert.Equal(2, source.MediaStreams.Count);
+        Assert.Equal(3, source.MediaStreams.Count);
     }
 
     [Fact]
@@ -83,6 +85,19 @@ public class OrderedEditionMediaSourceTests
     }
 
     [Fact]
+    public void TryCreate_KeepsTextSubtitlesAndFonts_AndDropsGraphicalOnes()
+    {
+        var source = OrderedEditionMediaSource.TryCreate(MainId, Timeline(), Physical());
+
+        var subtitle = Assert.Single(source!.MediaStreams, s => s.Type == MediaStreamType.Subtitle);
+        Assert.Equal(2, subtitle.Index);
+        Assert.Equal("font.ttf", Assert.Single(source.MediaAttachments).FileName);
+
+        // The physical file's default was the graphical track, which the edition does not offer.
+        Assert.Null(source.DefaultSubtitleStreamIndex);
+    }
+
+    [Fact]
     public void TryCreate_DoesNotChangeThePhysicalSource()
     {
         var physical = Physical();
@@ -92,7 +107,7 @@ public class OrderedEditionMediaSourceTests
         Assert.False(physical.IsOrderedEdition);
         Assert.True(physical.SupportsDirectPlay);
         Assert.Equal(200_000_000L, physical.RunTimeTicks);
-        Assert.Equal(3, physical.MediaStreams.Count);
+        Assert.Equal(4, physical.MediaStreams.Count);
     }
 
     [Fact]
