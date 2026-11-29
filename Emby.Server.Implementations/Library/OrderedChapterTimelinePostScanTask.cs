@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
@@ -71,10 +72,10 @@ public class OrderedChapterTimelinePostScanTask : ILibraryPostScanTask
 
             try
             {
-                var rebuilt = _timelineBuilder.Build(item.Id, item.Path, _logger);
-                if (!string.Equals(Serialize(item.OrderedChapterTimeline), Serialize(rebuilt), StringComparison.Ordinal))
+                var rebuilt = _timelineBuilder.BuildAll(item.Id, item.Path, _logger);
+                if (!string.Equals(Serialize(item.OrderedChapterTimelines), Serialize(rebuilt), StringComparison.Ordinal))
                 {
-                    item.OrderedChapterTimeline = rebuilt;
+                    item.OrderedChapterTimelines = rebuilt;
                     await item.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
                 }
             }
@@ -87,6 +88,6 @@ public class OrderedChapterTimelinePostScanTask : ILibraryPostScanTask
         progress.Report(100);
     }
 
-    private static string? Serialize(OrderedChapterTimelineResult? timeline)
-        => timeline is null ? null : JsonSerializer.Serialize(timeline);
+    private static string? Serialize(IReadOnlyList<OrderedChapterTimelineResult>? timelines)
+        => timelines is null ? null : JsonSerializer.Serialize(timelines);
 }

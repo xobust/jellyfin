@@ -34,6 +34,15 @@ public sealed class OrderedChapterTimelineBuilder : IOrderedChapterTimelineBuild
     /// <inheritdoc />
     public OrderedChapterTimelineResult Build(Guid mainItemId, string mainItemPath, ILogger logger)
     {
+        var all = BuildAll(mainItemId, mainItemPath, logger);
+        return all.Count > 0
+            ? all[0]
+            : new OrderedChapterTimelineResult(Array.Empty<OrderedTimelinePart>(), 0, mainItemId, mainItemPath);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<OrderedChapterTimelineResult> BuildAll(Guid mainItemId, string mainItemPath, ILogger logger)
+    {
         ArgumentNullException.ThrowIfNull(logger);
 
         MatroskaSegmentInfo mainInfo;
@@ -44,16 +53,27 @@ public sealed class OrderedChapterTimelineBuilder : IOrderedChapterTimelineBuild
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Failed to read Matroska metadata for ordered timeline: {Path}", mainItemPath);
-            return new OrderedChapterTimelineResult(Array.Empty<OrderedTimelinePart>(), 0, mainItemId, mainItemPath);
+            return Array.Empty<OrderedChapterTimelineResult>();
         }
 
-        var edition = SelectDefaultOrderedEdition(mainInfo.Editions);
-        if (edition is null)
+        var editions = SelectOrderedEditions(mainInfo.Editions);
+        if (editions.Count == 0)
         {
             logger.LogDebug("No ordered non-hidden edition found for {Path}", mainItemPath);
-            return new OrderedChapterTimelineResult(Array.Empty<OrderedTimelinePart>(), 0, mainItemId, mainItemPath);
         }
 
+        return editions
+            .Select(edition => BuildEdition(mainItemId, mainItemPath, mainInfo, edition, logger))
+            .ToList();
+    }
+
+    private OrderedChapterTimelineResult BuildEdition(
+        Guid mainItemId,
+        string mainItemPath,
+        MatroskaSegmentInfo mainInfo,
+        MatroskaEdition edition,
+        ILogger logger)
+    {
         var parts = new List<OrderedTimelinePart>();
         long missingTicks = 0;
         var guard = new HashSet<(string SegmentUuid, ulong EditionUid)>();
@@ -62,16 +82,16 @@ public sealed class OrderedChapterTimelineBuilder : IOrderedChapterTimelineBuild
 
         var merged = MergeAdjacentParts(parts);
         var (layoutId, layoutPath) = SelectLayout(mainItemId, mainItemPath, merged);
-        return new OrderedChapterTimelineResult(merged, missingTicks, layoutId, layoutPath);
+        return new OrderedChapterTimelineResult(merged, missingTicks, layoutId, layoutPath, edition.EditionUid);
     }
 
-    private static MatroskaEdition? SelectDefaultOrderedEdition(IReadOnlyList<MatroskaEdition> editions)
+    private static List<MatroskaEdition> SelectOrderedEditions(IReadOnlyList<MatroskaEdition> editions)
     {
         return editions
             .Where(e => !e.IsHidden && e.IsOrdered)
             .OrderByDescending(e => e.IsDefault)
             .ThenBy(e => e.EditionUid)
-            .FirstOrDefault();
+            .ToList();
     }
 
     private void ExpandEdition(

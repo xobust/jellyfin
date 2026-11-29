@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Jellyfin.MediaEncoding.Hls.OrderedChapters;
 using Jellyfin.MediaEncoding.Keyframes.Tests.Matroska;
 using MediaBrowser.Controller.Entities;
@@ -51,6 +52,37 @@ public class OrderedChapterTimelineBuilderTests
             Assert.False(result.Parts[0].IsMissing);
             Assert.Equal(0, result.MissingTicks);
             Assert.Equal(id, result.LayoutItemId);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void BuildAll_SeveralOrderedEditions_ReturnsVisibleOnesDefaultFirst()
+    {
+        var seg = new byte[16];
+        seg[0] = 0x07;
+        var bytes = MinimalMatroskaBuilder.BuildOrderedEditions(
+            seg,
+            (EditionUid: 5, IsDefault: false, IsHidden: false, StartNs: 0UL, EndNs: 1_000_000_000UL),
+            (EditionUid: 3, IsDefault: true, IsHidden: false, StartNs: 0UL, EndNs: 2_000_000_000UL),
+            (EditionUid: 9, IsDefault: false, IsHidden: true, StartNs: 0UL, EndNs: 3_000_000_000UL),
+            (EditionUid: 4, IsDefault: false, IsHidden: false, StartNs: 0UL, EndNs: 4_000_000_000UL));
+
+        var path = WriteTemp(bytes);
+        try
+        {
+            var id = Guid.NewGuid();
+            var sut = new OrderedChapterTimelineBuilder(new Mock<IItemRepository>().Object);
+
+            var all = sut.BuildAll(id, path, NullLogger.Instance);
+
+            // The default edition first, then by uid; the hidden edition is not offered.
+            Assert.Equal(new ulong[] { 3, 4, 5 }, all.Select(t => t.EditionUid).ToArray());
+            Assert.Equal(new long[] { 20_000_000L, 40_000_000L, 10_000_000L }, all.Select(t => t.Parts.Single().SourceEndTicks).ToArray());
+            Assert.Equal(all[0].EditionUid, sut.Build(id, path, NullLogger.Instance).EditionUid);
         }
         finally
         {

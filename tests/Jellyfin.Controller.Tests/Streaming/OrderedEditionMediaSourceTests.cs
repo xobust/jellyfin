@@ -57,11 +57,29 @@ public class OrderedEditionMediaSourceTests
         Assert.False(source.SupportsDirectPlay);
         Assert.False(source.SupportsDirectStream);
         Assert.True(source.SupportsTranscoding);
-        Assert.Equal(OrderedEditionMediaSource.GetSourceId(MainId), source.Id);
+        Assert.Equal(OrderedEditionMediaSource.GetSourceId(MainId, 0), source.Id);
         Assert.NotEqual(MainId.ToString("N"), source.Id);
         Assert.True(Guid.TryParseExact(source.Id, "N", out _), "source id must stay a GUID");
         Assert.DoesNotContain(source.MediaStreams, s => s.Type == MediaStreamType.Subtitle);
         Assert.Equal(2, source.MediaStreams.Count);
+    }
+
+    [Fact]
+    public void SourceIds_DifferPerEdition_AndFindTimelineMapsThemBack()
+    {
+        var first = Timeline() with { EditionUid = 11 };
+        var second = Timeline() with { EditionUid = 22 };
+        var timelines = new[] { first, second };
+
+        var firstSource = OrderedEditionMediaSource.TryCreate(MainId, first, Physical(), "A");
+        var secondSource = OrderedEditionMediaSource.TryCreate(MainId, second, Physical(), "B");
+
+        Assert.NotEqual(firstSource!.Id, secondSource!.Id);
+        Assert.Equal("A", firstSource.Name);
+        Assert.Same(second, OrderedEditionMediaSource.FindTimeline(MainId, timelines, secondSource.Id));
+        Assert.Same(first, OrderedEditionMediaSource.FindTimeline(MainId, timelines, firstSource.Id.ToUpperInvariant()));
+        Assert.Null(OrderedEditionMediaSource.FindTimeline(MainId, timelines, MainId.ToString("N")));
+        Assert.Null(OrderedEditionMediaSource.FindTimeline(MainId, null, firstSource.Id));
     }
 
     [Fact]

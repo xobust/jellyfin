@@ -27,6 +27,7 @@ internal static class MinimalMatroskaBuilder
     private static readonly VInt IdChapterSegmentUid = ReadId(0x6E, 0x67);
     private static readonly VInt IdChapterSegmentEditionUid = ReadId(0x6E, 0xBC);
     private static readonly VInt IdEditionFlagDefault = ReadId(0x45, 0xDB);
+    private static readonly VInt IdEditionFlagHidden = ReadId(0x45, 0xBD);
     private static readonly VInt SeekIdElementId = ReadId(0x53, 0xAB);
     private static readonly VInt SeekPositionElementId = ReadId(0x53, 0xAC);
 
@@ -185,6 +186,66 @@ internal static class MinimalMatroskaBuilder
         {
             var chapPos = infoPos + infoElement.Length;
             seekHeadElement = BuildSeekHeadElement(infoPos, chapPos);
+            if (seekHeadElement.Length == infoPos)
+            {
+                break;
+            }
+
+            infoPos = seekHeadElement.Length;
+        }
+
+        using var ms = new MemoryStream();
+        var w = new EbmlWriter(ms);
+        using (var seg = w.StartMasterElement(IdSegment))
+        {
+            seg.Write(seekHeadElement, 0, seekHeadElement.Length);
+            seg.Write(infoElement, 0, infoElement.Length);
+            seg.Write(chaptersElement, 0, chaptersElement.Length);
+        }
+
+        return ms.ToArray();
+    }
+
+    /// <summary>
+    /// Several ordered editions, each a single local chapter.
+    /// </summary>
+    /// <param name="segmentUuid">The segment UID, or null for none.</param>
+    /// <param name="editions">The editions to write.</param>
+    /// <returns>The Matroska bytes.</returns>
+    public static byte[] BuildOrderedEditions(
+        byte[]? segmentUuid,
+        params (ulong EditionUid, bool IsDefault, bool IsHidden, ulong StartNs, ulong EndNs)[] editions)
+    {
+        var infoElement = BuildInfoElement(segmentUuid);
+
+        byte[] chaptersElement;
+        using (var chaptersStream = new MemoryStream())
+        {
+            var chaptersWriter = new EbmlWriter(chaptersStream);
+            using (var ch = chaptersWriter.StartMasterElement(IdChapters))
+            {
+                foreach (var edition in editions)
+                {
+                    using var ed = ch.StartMasterElement(IdEditionEntry);
+                    ed.Write(IdEditionUid, edition.EditionUid);
+                    ed.Write(IdEditionFlagOrdered, 1UL);
+                    ed.Write(IdEditionFlagDefault, edition.IsDefault ? 1UL : 0UL);
+                    ed.Write(IdEditionFlagHidden, edition.IsHidden ? 1UL : 0UL);
+                    using var atom = ed.StartMasterElement(IdChapterAtom);
+                    atom.Write(IdChapterUid, edition.EditionUid * 10);
+                    atom.Write(IdChapterTimeStart, edition.StartNs);
+                    atom.Write(IdChapterTimeEnd, edition.EndNs);
+                }
+            }
+
+            chaptersElement = chaptersStream.ToArray();
+        }
+
+        long infoPos = 64;
+        byte[] seekHeadElement = Array.Empty<byte>();
+        for (var iter = 0; iter < 16; iter++)
+        {
+            seekHeadElement = BuildSeekHeadElement(infoPos, infoPos + infoElement.Length);
             if (seekHeadElement.Length == infoPos)
             {
                 break;

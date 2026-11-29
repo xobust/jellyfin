@@ -245,10 +245,11 @@ namespace MediaBrowser.Controller.Entities
         public string SegmentUuid { get; set; }
 
         /// <summary>
-        /// Gets or sets the resolved ordered-chapter virtual playback timeline for the item, when available.
+        /// Gets or sets the resolved ordered-chapter virtual playback timelines of the item, one per ordered edition
+        /// and the default edition first, when available.
         /// </summary>
         [JsonIgnore]
-        public OrderedChapterTimelineResult OrderedChapterTimeline { get; set; }
+        public IReadOnlyList<OrderedChapterTimelineResult> OrderedChapterTimelines { get; set; }
 
         [JsonIgnore]
         public ExtraType? ExtraType { get; set; }
@@ -1245,15 +1246,21 @@ namespace MediaBrowser.Controller.Entities
             // The source belonging to the item being queried sorts first so it is the default the client plays.
             var selfId = Id.ToString("N", CultureInfo.InvariantCulture);
 
-            // Matroska ordered chapters: add the virtual edition (parts of this and linked files) as the default source,
-            // keeping the physical file as an alternative.
-            if (ConfigurationManager?.Configuration.EnableOrderedChapters == true && HasOrderedChapters && OrderedChapterTimeline is not null)
+            // Matroska ordered chapters: add each virtual edition (parts of this and linked files) before the physical
+            // file, which stays available as an alternative.
+            if (ConfigurationManager?.Configuration.EnableOrderedChapters == true && HasOrderedChapters && OrderedChapterTimelines is { Count: > 0 })
             {
                 var physical = result.FirstOrDefault(i => string.Equals(i.Id, selfId, StringComparison.OrdinalIgnoreCase));
-                var ordered = physical is null ? null : OrderedEditionMediaSource.TryCreate(Id, OrderedChapterTimeline, physical);
-                if (ordered is not null)
+                for (var i = 0; physical is not null && i < OrderedChapterTimelines.Count; i++)
                 {
-                    result.Add(ordered);
+                    var name = OrderedChapterTimelines.Count == 1
+                        ? null
+                        : string.Format(CultureInfo.InvariantCulture, "{0} {1}", OrderedEditionMediaSource.SourceName, i + 1);
+                    var ordered = OrderedEditionMediaSource.TryCreate(Id, OrderedChapterTimelines[i], physical, name);
+                    if (ordered is not null)
+                    {
+                        result.Add(ordered);
+                    }
                 }
             }
 
