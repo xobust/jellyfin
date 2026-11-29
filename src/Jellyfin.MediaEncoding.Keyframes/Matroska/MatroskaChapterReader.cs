@@ -198,6 +198,7 @@ internal static class MatroskaChapterReader
         bool isOrdered = false;
         bool isDefault = false;
         bool isHidden = false;
+        var name = string.Empty;
         var chapters = new List<MatroskaChapter>();
 
         while (reader.ReadNext())
@@ -222,6 +223,14 @@ internal static class MatroskaChapterReader
                 case MatroskaConstants.EditionFlagHidden:
                     isHidden = reader.ReadUInt() != 0;
                     break;
+                case MatroskaConstants.EditionDisplay:
+                    var display = ReadEditionDisplayName(reader);
+                    if (string.IsNullOrEmpty(name))
+                    {
+                        name = display;
+                    }
+
+                    break;
             }
         }
 
@@ -240,7 +249,7 @@ internal static class MatroskaChapterReader
             }
         }
 
-        return new MatroskaEdition(editionUid, isOrdered, isDefault, isHidden, chapters);
+        return new MatroskaEdition(editionUid, isOrdered, isDefault, isHidden, chapters, name);
     }
 
     /// <summary>
@@ -317,6 +326,22 @@ internal static class MatroskaChapterReader
             segmentUuid,
             segmentEditionUid,
             string.IsNullOrEmpty(name) ? string.Empty : name));
+    }
+
+    private static string ReadEditionDisplayName(EbmlReader reader)
+    {
+        reader.EnterContainer();
+        var name = string.Empty;
+        while (reader.ReadNext())
+        {
+            if (reader.ElementId.EncodedValue == MatroskaConstants.EditionString && string.IsNullOrEmpty(name))
+            {
+                name = reader.ReadUtf();
+            }
+        }
+
+        reader.LeaveContainer();
+        return name;
     }
 
     private static string ReadChapterDisplayName(EbmlReader reader, ILogger logger)

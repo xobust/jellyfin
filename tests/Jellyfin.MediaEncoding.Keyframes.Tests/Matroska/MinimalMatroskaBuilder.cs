@@ -27,6 +27,8 @@ internal static class MinimalMatroskaBuilder
     private static readonly VInt IdChapterSegmentUid = ReadId(0x6E, 0x67);
     private static readonly VInt IdChapterSegmentEditionUid = ReadId(0x6E, 0xBC);
     private static readonly VInt IdEditionFlagDefault = ReadId(0x45, 0xDB);
+    private static readonly VInt IdEditionDisplay = ReadId(0x45, 0x20);
+    private static readonly VInt IdEditionString = ReadId(0x45, 0x21);
     private static readonly VInt IdEditionFlagHidden = ReadId(0x45, 0xBD);
     private static readonly VInt SeekIdElementId = ReadId(0x53, 0xAB);
     private static readonly VInt SeekPositionElementId = ReadId(0x53, 0xAC);
@@ -214,7 +216,7 @@ internal static class MinimalMatroskaBuilder
     /// <returns>The Matroska bytes.</returns>
     public static byte[] BuildOrderedEditions(
         byte[]? segmentUuid,
-        params (ulong EditionUid, bool IsDefault, bool IsHidden, ulong StartNs, ulong EndNs)[] editions)
+        params (ulong EditionUid, bool IsDefault, bool IsHidden, ulong StartNs, ulong EndNs, string? Name)[] editions)
     {
         var infoElement = BuildInfoElement(segmentUuid);
 
@@ -231,6 +233,13 @@ internal static class MinimalMatroskaBuilder
                     ed.Write(IdEditionFlagOrdered, 1UL);
                     ed.Write(IdEditionFlagDefault, edition.IsDefault ? 1UL : 0UL);
                     ed.Write(IdEditionFlagHidden, edition.IsHidden ? 1UL : 0UL);
+                    if (edition.Name is not null)
+                    {
+                        using var display = ed.StartMasterElement(IdEditionDisplay);
+                        var nameBytes = System.Text.Encoding.UTF8.GetBytes(edition.Name);
+                        display.Write(IdEditionString, nameBytes, 0, nameBytes.Length);
+                    }
+
                     using var atom = ed.StartMasterElement(IdChapterAtom);
                     atom.Write(IdChapterUid, edition.EditionUid * 10);
                     atom.Write(IdChapterTimeStart, edition.StartNs);

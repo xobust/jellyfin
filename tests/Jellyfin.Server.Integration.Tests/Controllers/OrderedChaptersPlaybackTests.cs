@@ -97,6 +97,7 @@ public sealed class OrderedChaptersPlaybackTests : IClassFixture<OrderedChapters
             Assert.True(second.GetProperty("IsOrderedEdition").GetBoolean(), "every ordered edition must be listed before the physical file");
             Assert.NotEqual(sourceId, second.GetProperty("Id").GetString());
             Assert.NotEqual(ordered.GetProperty("Name").GetString(), second.GetProperty("Name").GetString());
+            Assert.Equal("No opening", second.GetProperty("Name").GetString());
             Assert.InRange(second.GetProperty("RunTimeTicks").GetInt64(), SecondEditionRuntimeTicks - 100_000, SecondEditionRuntimeTicks + 100_000);
             Assert.False(sources[2].GetProperty("IsOrderedEdition").GetBoolean());
 

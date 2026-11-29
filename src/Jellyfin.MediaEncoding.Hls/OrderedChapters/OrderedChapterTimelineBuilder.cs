@@ -82,7 +82,7 @@ public sealed class OrderedChapterTimelineBuilder : IOrderedChapterTimelineBuild
 
         var merged = MergeAdjacentParts(parts);
         var (layoutId, layoutPath) = SelectLayout(mainItemId, mainItemPath, merged);
-        return new OrderedChapterTimelineResult(merged, missingTicks, layoutId, layoutPath, edition.EditionUid);
+        return new OrderedChapterTimelineResult(merged, missingTicks, layoutId, layoutPath, edition.EditionUid, string.IsNullOrEmpty(edition.Name) ? null : edition.Name);
     }
 
     private static List<MatroskaEdition> SelectOrderedEditions(IReadOnlyList<MatroskaEdition> editions)
