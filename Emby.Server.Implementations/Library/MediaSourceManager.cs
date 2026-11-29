@@ -222,7 +222,8 @@ namespace Emby.Server.Implementations.Library
                     else if (item.MediaType == MediaType.Video)
                     {
                         source.SupportsTranscoding = user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding);
-                        source.SupportsDirectStream = user.HasPermission(PermissionKind.EnablePlaybackRemuxing);
+                        // The ordered edition only exists as a stitched timeline, so it can never be direct streamed.
+                        source.SupportsDirectStream = !source.IsOrderedEdition && user.HasPermission(PermissionKind.EnablePlaybackRemuxing);
                     }
                 }
 
@@ -397,7 +398,8 @@ namespace Emby.Server.Implementations.Library
             if (user is not null)
             {
                 sources = sources
-                    .Where(source => !Guid.TryParse(source.Id, out var sourceId)
+                    .Where(source => source.IsOrderedEdition
+                        || !Guid.TryParse(source.Id, out var sourceId)
                         || sourceId.Equals(item.Id)
                         || _libraryManager.GetItemById<BaseItem>(sourceId, user) is not null)
                     .ToArray();
@@ -413,7 +415,8 @@ namespace Emby.Server.Implementations.Library
                     else if (item.MediaType == MediaType.Video)
                     {
                         source.SupportsTranscoding = user.HasPermission(PermissionKind.EnableVideoPlaybackTranscoding);
-                        source.SupportsDirectStream = user.HasPermission(PermissionKind.EnablePlaybackRemuxing);
+                        // The ordered edition only exists as a stitched timeline, so it can never be direct streamed.
+                        source.SupportsDirectStream = !source.IsOrderedEdition && user.HasPermission(PermissionKind.EnablePlaybackRemuxing);
                     }
                 }
 
