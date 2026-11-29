@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -35,7 +36,7 @@ public static class BaseItemMapper
     /// </summary>
     private static readonly ConcurrentDictionary<string, Type?> _typeMap = new ConcurrentDictionary<string, Type?>();
 
-    private static OrderedChapterTimelineResult? DeserializeOrderedTimeline(string? json)
+    private static IReadOnlyList<OrderedChapterTimelineResult>? DeserializeOrderedTimelines(string? json)
     {
         if (string.IsNullOrEmpty(json))
         {
@@ -44,7 +45,14 @@ public static class BaseItemMapper
 
         try
         {
-            return JsonSerializer.Deserialize<OrderedChapterTimelineResult>(json);
+            // A single object is the format written before items could have several editions.
+            if (json.AsSpan().TrimStart().StartsWith("{", StringComparison.Ordinal))
+            {
+                var single = JsonSerializer.Deserialize<OrderedChapterTimelineResult>(json);
+                return single is null ? null : [single];
+            }
+
+            return JsonSerializer.Deserialize<List<OrderedChapterTimelineResult>>(json);
         }
         catch (JsonException)
         {
@@ -142,7 +150,7 @@ public static class BaseItemMapper
         dto.Height = entity.Height.GetValueOrDefault();
         dto.HasOrderedChapters = entity.HasOrderedChapters;
         dto.SegmentUuid = entity.SegmentUuid;
-        dto.OrderedChapterTimeline = DeserializeOrderedTimeline(entity.OrderedTimelineJson);
+        dto.OrderedChapterTimelines = DeserializeOrderedTimelines(entity.OrderedTimelineJson);
         dto.UserData = DetachUserData(entity);
 
         if (entity.Provider is not null)
@@ -336,9 +344,9 @@ public static class BaseItemMapper
         entity.Height = dto.Height;
         entity.HasOrderedChapters = dto.HasOrderedChapters;
         entity.SegmentUuid = dto.SegmentUuid;
-        entity.OrderedTimelineJson = dto.OrderedChapterTimeline is null
+        entity.OrderedTimelineJson = dto.OrderedChapterTimelines is null
             ? null
-            : JsonSerializer.Serialize(dto.OrderedChapterTimeline);
+            : JsonSerializer.Serialize(dto.OrderedChapterTimelines);
         entity.Provider = dto.ProviderIds.Select(e => new BaseItemProvider()
         {
             Item = entity,

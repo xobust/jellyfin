@@ -3,7 +3,7 @@
 #   OP.mkv   5s   red,   440 Hz   (segment uid 0011...eeff)
 #   ep01.mkv 20s  green, 880 Hz   (ordered edition: OP 0-5, body 3.3-17.7, ED 0-4.96)
 #   ED.mkv   5s   blue,  1320 Hz  (segment uid ffee...1100)
-# Virtual duration: 5.00 + 14.40 + 4.96 = 24.36 s. Body cut is deliberately off-keyframe (-g 48 = 2 s GOP).
+# Virtual duration: 5.00 + 14.40 + 4.96 = 24.36 s. A second ordered edition leaves out the opening (19.36 s). Body cut is deliberately off-keyframe (-g 48 = 2 s GOP).
 set -euo pipefail
 out="${1:?usage: make.sh <output-dir>}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

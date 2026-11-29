@@ -59,8 +59,8 @@ public class OrderedChapterCommandLineTests
 
         var timelineBuilder = new Mock<IOrderedChapterTimelineBuilder>();
         timelineBuilder
-            .Setup(b => b.Build(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<ILogger>()))
-            .Returns(Timeline());
+            .Setup(b => b.BuildAll(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<ILogger>()))
+            .Returns([Timeline()]);
 
         var helper = new EncodingHelper(
             Mock.Of<IApplicationPaths>(),

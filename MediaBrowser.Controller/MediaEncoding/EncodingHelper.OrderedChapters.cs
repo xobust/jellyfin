@@ -92,7 +92,13 @@ public partial class EncodingHelper
         OrderedChapterTimelineResult timeline;
         try
         {
-            timeline = _orderedChapterTimelineBuilder.Build(state.LibraryItemId, state.LibraryItemPath, _logger);
+            var editions = _orderedChapterTimelineBuilder.BuildAll(state.LibraryItemId, state.LibraryItemPath, _logger);
+            timeline = editions.FirstOrDefault(e => e.EditionUid == state.OrderedEditionUid)
+                ?? (editions.Count > 0 ? editions[0] : null);
+            if (timeline is null)
+            {
+                return null;
+            }
         }
         catch (Exception ex)
         {

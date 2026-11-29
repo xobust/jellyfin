@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
 
 namespace MediaBrowser.Controller.Streaming;
@@ -14,6 +15,15 @@ public interface IOrderedChapterTimelineBuilder
     /// <param name="mainItemId">Library id of the primary item.</param>
     /// <param name="mainItemPath">Absolute path to the primary Matroska file.</param>
     /// <param name="logger">Logger for warnings (cycles, missing links).</param>
-    /// <returns>Timeline parts and layout selection; empty parts if no suitable ordered edition exists.</returns>
+    /// <returns>The default edition's timeline; empty parts if no suitable ordered edition exists.</returns>
     OrderedChapterTimelineResult Build(Guid mainItemId, string mainItemPath, ILogger logger);
+
+    /// <summary>
+    /// Builds the timeline of every visible ordered edition of the file, the default edition first.
+    /// </summary>
+    /// <param name="mainItemId">Library id of the primary item.</param>
+    /// <param name="mainItemPath">Absolute path to the primary Matroska file.</param>
+    /// <param name="logger">Logger for warnings (cycles, missing links).</param>
+    /// <returns>One timeline per ordered edition; empty when the file has none.</returns>
+    IReadOnlyList<OrderedChapterTimelineResult> BuildAll(Guid mainItemId, string mainItemPath, ILogger logger);
 }

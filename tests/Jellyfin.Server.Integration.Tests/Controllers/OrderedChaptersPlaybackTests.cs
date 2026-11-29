@@ -29,6 +29,7 @@ namespace Jellyfin.Server.Integration.Tests.Controllers;
 public sealed class OrderedChaptersPlaybackTests : IClassFixture<OrderedChaptersApplicationFactory>
 {
     private const long VirtualRuntimeTicks = 243_600_000L;
+    private const long SecondEditionRuntimeTicks = 193_600_000L;
     private readonly OrderedChaptersApplicationFactory _factory;
 
     public OrderedChaptersPlaybackTests(OrderedChaptersApplicationFactory factory)
@@ -91,12 +92,28 @@ public sealed class OrderedChaptersPlaybackTests : IClassFixture<OrderedChapters
             Assert.Contains(sources.Skip(1), s => !s.GetProperty("IsOrderedEdition").GetBoolean());
             var sourceId = ordered.GetProperty("Id").GetString()!;
 
+            // The second ordered edition is a separate source with its own id, name and runtime, listed before the file.
+            var second = sources[1];
+            Assert.True(second.GetProperty("IsOrderedEdition").GetBoolean(), "every ordered edition must be listed before the physical file");
+            Assert.NotEqual(sourceId, second.GetProperty("Id").GetString());
+            Assert.NotEqual(ordered.GetProperty("Name").GetString(), second.GetProperty("Name").GetString());
+            Assert.InRange(second.GetProperty("RunTimeTicks").GetInt64(), SecondEditionRuntimeTicks - 100_000, SecondEditionRuntimeTicks + 100_000);
+            Assert.False(sources[2].GetProperty("IsOrderedEdition").GetBoolean());
+
             // Linear playback from the start.
             var output = Path.Combine(root, "linear");
             Directory.CreateDirectory(output);
             var playlist = await DownloadHlsAsync(_factory, client, itemId, sourceId, "linear", output, onlySegment: null);
             Assert.InRange(PlaylistDuration(playlist), 24.0, 24.8);
             AssertContent(playlist, 0, new[] { 2.0, 10.0, 22.0 });
+
+            // The second edition plays its own timeline: it is the first one without the opening, so it matches the
+            // first edition shifted by the 5 s opening.
+            var secondOutput = Path.Combine(root, "second");
+            Directory.CreateDirectory(secondOutput);
+            var secondPlaylist = await DownloadHlsAsync(_factory, client, itemId, second.GetProperty("Id").GetString()!, "second", secondOutput, onlySegment: null);
+            Assert.InRange(PlaylistDuration(secondPlaylist), 19.0, 19.8);
+            AssertContent(secondPlaylist, 5.0, new[] { 2.0, 10.0, 16.0 });
 
             // Cold seek: the first request is a late segment, which restarts ffmpeg mid-timeline.
             var seekOutput = Path.Combine(root, "seek");
@@ -163,7 +180,7 @@ public sealed class OrderedChaptersPlaybackTests : IClassFixture<OrderedChapters
         var dump = string.Join(
             "; ",
             library.GetItemList(new InternalItemsQuery { MediaTypes = [MediaType.Video], IsVirtualItem = false })
-                .Select(i => $"{Path.GetFileName(i.Path)} ordered={i.HasOrderedChapters} uuid={i.SegmentUuid} timeline={(i.OrderedChapterTimeline is null ? "null" : string.Join(",", i.OrderedChapterTimeline.Parts.Select(p => Path.GetFileName(p.Path) + (p.IsMissing ? "(missing)" : string.Empty))))}"));
+                .Select(i => $"{Path.GetFileName(i.Path)} ordered={i.HasOrderedChapters} uuid={i.SegmentUuid} timeline={(i.OrderedChapterTimelines is null ? "null" : string.Join(",", i.OrderedChapterTimelines.SelectMany(t => t.Parts).Select(p => Path.GetFileName(p.Path) + (p.IsMissing ? "(missing)" : string.Empty))))}"));
         var encoder = factory.Services.GetRequiredService<MediaBrowser.Controller.MediaEncoding.IMediaEncoder>();
         var streams = string.Join(",", library.GetItemList(new InternalItemsQuery { MediaTypes = [MediaType.Video], IsVirtualItem = false }).Select(i => i.GetMediaSources(false).FirstOrDefault()?.MediaStreams.Count));
         var builder = factory.Services.GetRequiredService<MediaBrowser.Controller.Streaming.IOrderedChapterTimelineBuilder>();

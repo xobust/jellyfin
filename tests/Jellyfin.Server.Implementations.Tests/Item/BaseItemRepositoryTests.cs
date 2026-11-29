@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.Json;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Server.Implementations.Item;
@@ -109,19 +110,26 @@ public class BaseItemRepositoryTests
             Id = mainId,
             Type = "MediaBrowser.Controller.Entities.Movies.Movie",
             HasOrderedChapters = true,
-            OrderedTimelineJson = JsonSerializer.Serialize(timeline)
+            OrderedTimelineJson = JsonSerializer.Serialize(new[] { timeline, timeline with { EditionUid = 7 } })
         };
 
         var movie = new Movie { Id = mainId };
         BaseItemRepository.Map(entity, movie, null, NullLogger.Instance);
 
-        Assert.NotNull(movie.OrderedChapterTimeline);
-        Assert.Equal(timeline.Parts, movie.OrderedChapterTimeline!.Parts);
+        Assert.NotNull(movie.OrderedChapterTimelines);
+        Assert.Equal(new ulong[] { 0, 7 }, movie.OrderedChapterTimelines!.Select(t => t.EditionUid).ToArray());
+        Assert.Equal(timeline.Parts, movie.OrderedChapterTimelines[0].Parts);
+
+        // The single object written before items could have several editions still loads.
+        entity.OrderedTimelineJson = JsonSerializer.Serialize(timeline);
+        var legacy = new Movie { Id = mainId };
+        BaseItemRepository.Map(entity, legacy, null, NullLogger.Instance);
+        Assert.Equal(timeline.Parts, Assert.Single(legacy.OrderedChapterTimelines!).Parts);
 
         // A corrupt stored value must not break item loading.
         entity.OrderedTimelineJson = "{not json";
         var other = new Movie { Id = mainId };
         BaseItemRepository.Map(entity, other, null, NullLogger.Instance);
-        Assert.Null(other.OrderedChapterTimeline);
+        Assert.Null(other.OrderedChapterTimelines);
     }
 }

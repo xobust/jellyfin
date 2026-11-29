@@ -25,4 +25,23 @@
       <ChapterDisplay><ChapterString>Ending</ChapterString><ChapterLanguage>eng</ChapterLanguage></ChapterDisplay>
     </ChapterAtom>
   </EditionEntry>
+  <!-- A second, non-default ordered edition without the opening: 14.4 + 4.96 = 19.36 s. -->
+  <EditionEntry>
+    <EditionFlagHidden>0</EditionFlagHidden>
+    <EditionFlagDefault>0</EditionFlagDefault>
+    <EditionFlagOrdered>1</EditionFlagOrdered>
+    <ChapterAtom>
+      <ChapterUID>4</ChapterUID>
+      <ChapterTimeStart>00:00:03.300000000</ChapterTimeStart>
+      <ChapterTimeEnd>00:00:17.700000000</ChapterTimeEnd>
+      <ChapterDisplay><ChapterString>Episode</ChapterString><ChapterLanguage>eng</ChapterLanguage></ChapterDisplay>
+    </ChapterAtom>
+    <ChapterAtom>
+      <ChapterUID>5</ChapterUID>
+      <ChapterTimeStart>00:00:00.000000000</ChapterTimeStart>
+      <ChapterTimeEnd>00:00:04.960000000</ChapterTimeEnd>
+      <ChapterSegmentUID format="hex">ffeeddccbbaa99887766554433221100</ChapterSegmentUID>
+      <ChapterDisplay><ChapterString>Ending</ChapterString><ChapterLanguage>eng</ChapterLanguage></ChapterDisplay>
+    </ChapterAtom>
+  </EditionEntry>
 </Chapters>

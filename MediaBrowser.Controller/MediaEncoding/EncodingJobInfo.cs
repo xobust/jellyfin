@@ -136,6 +136,11 @@ namespace MediaBrowser.Controller.MediaEncoding
         public bool HasOrderedChapters { get; set; }
 
         /// <summary>
+        /// Gets or sets the Matroska EditionUID of the ordered edition being played.
+        /// </summary>
+        public ulong OrderedEditionUid { get; set; }
+
+        /// <summary>
         /// Gets or sets the library item id for the primary playback item.
         /// </summary>
         public Guid LibraryItemId { get; set; }

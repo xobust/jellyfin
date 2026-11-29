@@ -10,8 +10,10 @@ namespace MediaBrowser.Controller.Streaming;
 /// <param name="MissingTicks">Sum of virtual durations (in timeline ticks) that could not be resolved.</param>
 /// <param name="LayoutItemId">Item used for track layout (codec negotiation).</param>
 /// <param name="LayoutPath">Path for <paramref name="LayoutItemId"/>.</param>
+/// <param name="EditionUid">The Matroska EditionUID this timeline was built from; identifies the edition among the item's.</param>
 public sealed record OrderedChapterTimelineResult(
     IReadOnlyList<OrderedTimelinePart> Parts,
     long MissingTicks,
     Guid LayoutItemId,
-    string LayoutPath);
+    string LayoutPath,
+    ulong EditionUid = 0);

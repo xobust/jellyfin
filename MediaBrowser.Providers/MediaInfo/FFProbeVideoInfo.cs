@@ -301,8 +301,8 @@ namespace MediaBrowser.Providers.MediaInfo
             var (probePath, probeProtocol) = GetResolvedProbePath(video);
             MatroskaLibraryMetadata.Populate(video, probePath, probeProtocol, _config.Configuration.EnableOrderedChapters, _logger);
 
-            video.OrderedChapterTimeline = video.HasOrderedChapters && !string.IsNullOrWhiteSpace(probePath)
-                ? _orderedChapterTimelineBuilder.Build(video.Id, probePath, _logger)
+            video.OrderedChapterTimelines = video.HasOrderedChapters && !string.IsNullOrWhiteSpace(probePath)
+                ? _orderedChapterTimelineBuilder.BuildAll(video.Id, probePath, _logger)
                 : null;
         }
 

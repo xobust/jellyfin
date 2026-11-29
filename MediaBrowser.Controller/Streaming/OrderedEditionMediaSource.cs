@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -50,14 +52,36 @@ public static class OrderedEditionMediaSource
     }
 
     /// <summary>
-    /// Gets the deterministic id of the ordered edition source of an item. It is a valid GUID (N format) like other source ids.
+    /// Gets the deterministic id of an ordered edition source of an item. It is a valid GUID (N format) like other source ids.
     /// </summary>
     /// <param name="itemId">The item id.</param>
+    /// <param name="editionUid">The Matroska EditionUID of the edition.</param>
     /// <returns>The source id.</returns>
-    public static string GetSourceId(Guid itemId)
+    public static string GetSourceId(Guid itemId, ulong editionUid)
     {
-        var hash = MD5.HashData(Encoding.UTF8.GetBytes("ordered-edition|" + itemId.ToString("N")));
+        var key = string.Create(CultureInfo.InvariantCulture, $"ordered-edition|{itemId:N}|{editionUid}");
+        var hash = MD5.HashData(Encoding.UTF8.GetBytes(key));
         return new Guid(hash).ToString("N");
+    }
+
+    /// <summary>
+    /// Finds the timeline an ordered edition source id belongs to.
+    /// </summary>
+    /// <param name="itemId">The item id.</param>
+    /// <param name="timelines">The item's timelines.</param>
+    /// <param name="sourceId">The media source id being played.</param>
+    /// <returns>The matching timeline, or null when the id is not an ordered edition of the item.</returns>
+    public static OrderedChapterTimelineResult? FindTimeline(
+        Guid itemId,
+        IReadOnlyList<OrderedChapterTimelineResult>? timelines,
+        string? sourceId)
+    {
+        if (timelines is null || string.IsNullOrEmpty(sourceId))
+        {
+            return null;
+        }
+
+        return timelines.FirstOrDefault(t => string.Equals(GetSourceId(itemId, t.EditionUid), sourceId, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -66,10 +90,11 @@ public static class OrderedEditionMediaSource
     /// (not supported in v1), and direct play/stream are disabled so clients are served through the transcoder.
     /// </summary>
     /// <param name="itemId">The item id.</param>
-    /// <param name="timeline">The persisted timeline, if any.</param>
+    /// <param name="timeline">The persisted timeline of one edition, if any.</param>
     /// <param name="physical">The physical file's source.</param>
+    /// <param name="name">The display name, or null for the default name.</param>
     /// <returns>The virtual source or null.</returns>
-    public static MediaSourceInfo? TryCreate(Guid itemId, OrderedChapterTimelineResult? timeline, MediaSourceInfo physical)
+    public static MediaSourceInfo? TryCreate(Guid itemId, OrderedChapterTimelineResult? timeline, MediaSourceInfo physical, string? name = null)
     {
         ArgumentNullException.ThrowIfNull(physical);
 
@@ -79,8 +104,8 @@ public static class OrderedEditionMediaSource
         }
 
         var source = JsonSerializer.Deserialize<MediaSourceInfo>(JsonSerializer.Serialize(physical))!;
-        source.Id = GetSourceId(itemId);
-        source.Name = SourceName;
+        source.Id = GetSourceId(itemId, timeline!.EditionUid);
+        source.Name = name ?? SourceName;
         source.RunTimeTicks = GetVirtualDurationTicks(timeline!);
         source.IsOrderedEdition = true;
         source.SupportsDirectPlay = false;
