@@ -31,4 +31,8 @@
     <ProjectReference Include="../../MediaBrowser.Providers/MediaBrowser.Providers.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Jellyfin.MediaEncoding.Keyframes.Tests/Matroska/MinimalMatroskaBuilder.cs" Link="MediaInfo/MinimalMatroskaBuilder.cs" />
+  </ItemGroup>
+
 </Project>
