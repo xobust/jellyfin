@@ -30,6 +30,7 @@
     <EditionFlagHidden>0</EditionFlagHidden>
     <EditionFlagDefault>0</EditionFlagDefault>
     <EditionFlagOrdered>1</EditionFlagOrdered>
+    <EditionDisplay><EditionString>No opening</EditionString><EditionLanguageIETF>en</EditionLanguageIETF></EditionDisplay>
     <ChapterAtom>
       <ChapterUID>4</ChapterUID>
       <ChapterTimeStart>00:00:03.300000000</ChapterTimeStart>

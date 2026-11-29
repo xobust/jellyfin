@@ -42,6 +42,8 @@ public static class MatroskaConstants
     internal const ulong EditionFlagDefault = 0x45DB;
     internal const ulong EditionFlagOrdered = 0x45DD;
     internal const ulong EditionFlagHidden = 0x45BD;
+    internal const ulong EditionDisplay = 0x4520;
+    internal const ulong EditionString = 0x4521;
 
     // ChapterAtom
     internal const ulong ChapterAtom = 0xB6;

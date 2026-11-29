@@ -1253,9 +1253,11 @@ namespace MediaBrowser.Controller.Entities
                 var physical = result.FirstOrDefault(i => string.Equals(i.Id, selfId, StringComparison.OrdinalIgnoreCase));
                 for (var i = 0; physical is not null && i < OrderedChapterTimelines.Count; i++)
                 {
-                    var name = OrderedChapterTimelines.Count == 1
-                        ? null
-                        : string.Format(CultureInfo.InvariantCulture, "{0} {1}", OrderedEditionMediaSource.SourceName, i + 1);
+                    var name = !string.IsNullOrEmpty(OrderedChapterTimelines[i].EditionName)
+                        ? OrderedChapterTimelines[i].EditionName
+                        : OrderedChapterTimelines.Count == 1
+                            ? null
+                            : string.Format(CultureInfo.InvariantCulture, "{0} {1}", OrderedEditionMediaSource.SourceName, i + 1);
                     var ordered = OrderedEditionMediaSource.TryCreate(Id, OrderedChapterTimelines[i], physical, name);
                     if (ordered is not null)
                     {

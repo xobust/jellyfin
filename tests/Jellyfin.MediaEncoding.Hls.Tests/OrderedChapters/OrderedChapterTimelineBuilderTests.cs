@@ -66,10 +66,10 @@ public class OrderedChapterTimelineBuilderTests
         seg[0] = 0x07;
         var bytes = MinimalMatroskaBuilder.BuildOrderedEditions(
             seg,
-            (EditionUid: 5, IsDefault: false, IsHidden: false, StartNs: 0UL, EndNs: 1_000_000_000UL),
-            (EditionUid: 3, IsDefault: true, IsHidden: false, StartNs: 0UL, EndNs: 2_000_000_000UL),
-            (EditionUid: 9, IsDefault: false, IsHidden: true, StartNs: 0UL, EndNs: 3_000_000_000UL),
-            (EditionUid: 4, IsDefault: false, IsHidden: false, StartNs: 0UL, EndNs: 4_000_000_000UL));
+            (EditionUid: 5, IsDefault: false, IsHidden: false, StartNs: 0UL, EndNs: 1_000_000_000UL, Name: "Director's cut"),
+            (EditionUid: 3, IsDefault: true, IsHidden: false, StartNs: 0UL, EndNs: 2_000_000_000UL, Name: null),
+            (EditionUid: 9, IsDefault: false, IsHidden: true, StartNs: 0UL, EndNs: 3_000_000_000UL, Name: null),
+            (EditionUid: 4, IsDefault: false, IsHidden: false, StartNs: 0UL, EndNs: 4_000_000_000UL, Name: null));
 
         var path = WriteTemp(bytes);
         try
@@ -82,6 +82,7 @@ public class OrderedChapterTimelineBuilderTests
             // The default edition first, then by uid; the hidden edition is not offered.
             Assert.Equal(new ulong[] { 3, 4, 5 }, all.Select(t => t.EditionUid).ToArray());
             Assert.Equal(new long[] { 20_000_000L, 40_000_000L, 10_000_000L }, all.Select(t => t.Parts.Single().SourceEndTicks).ToArray());
+            Assert.Equal(new string?[] { null, null, "Director's cut" }, all.Select(t => t.EditionName).ToArray());
             Assert.Equal(all[0].EditionUid, sut.Build(id, path, NullLogger.Instance).EditionUid);
         }
         finally
