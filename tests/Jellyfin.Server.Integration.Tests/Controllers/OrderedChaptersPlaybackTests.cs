@@ -107,6 +107,18 @@ public sealed class OrderedChaptersPlaybackTests : IClassFixture<OrderedChapters
             Assert.InRange(PlaylistDuration(playlist), 24.0, 24.8);
             AssertContent(playlist, 0, new[] { 2.0, 10.0, 22.0 });
 
+            // The subtitle tracks of the opening and of the episode are stitched into one track on the virtual timeline:
+            // "op line" at 1 s, and "body line" at 5 s + (10 s - 3.3 s) = 11.7 s (the episode slice starts at 3.3 s).
+            var subtitleIndex = ordered.GetProperty("MediaStreams").EnumerateArray()
+                .Single(s => s.GetProperty("Type").GetString() == "Subtitle").GetProperty("Index").GetInt32();
+            using (var subtitles = await client.GetAsync($"Videos/{itemId}/{sourceId}/Subtitles/{subtitleIndex}/0/Stream.srt", TestContext.Current.CancellationToken))
+            {
+                var srt = (await subtitles.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Replace("\r\n", "\n", StringComparison.Ordinal);
+                Assert.True(subtitles.IsSuccessStatusCode, srt);
+                Assert.Contains("00:00:01,000 --> 00:00:02,000\nop line", srt, StringComparison.Ordinal);
+                Assert.Contains("00:00:11,700 --> 00:00:13,700\nbody line", srt, StringComparison.Ordinal);
+            }
+
             // The second edition plays its own timeline: it is the first one without the opening, so it matches the
             // first edition shifted by the 5 s opening.
             var secondOutput = Path.Combine(root, "second");

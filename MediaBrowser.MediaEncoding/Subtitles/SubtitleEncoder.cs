@@ -23,6 +23,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.IO;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaEncoding;
+using MediaBrowser.Controller.Streaming;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.IO;
@@ -35,13 +36,14 @@ using SubtitleFormat = MediaBrowser.Model.MediaInfo.SubtitleFormat;
 
 namespace MediaBrowser.MediaEncoding.Subtitles
 {
-    public sealed class SubtitleEncoder : ISubtitleEncoder, IDisposable
+    public sealed partial class SubtitleEncoder : ISubtitleEncoder, IDisposable
     {
         private readonly ILogger<SubtitleEncoder> _logger;
         private readonly IFileSystem _fileSystem;
         private readonly IMediaEncoder _mediaEncoder;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IMediaSourceManager _mediaSourceManager;
+        private readonly ILibraryManager _libraryManager;
         private readonly ISubtitleParser _subtitleParser;
         private readonly IPathManager _pathManager;
         private readonly IServerConfigurationManager _serverConfigurationManager;
@@ -61,6 +63,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             IMediaEncoder mediaEncoder,
             IHttpClientFactory httpClientFactory,
             IMediaSourceManager mediaSourceManager,
+            ILibraryManager libraryManager,
             ISubtitleParser subtitleParser,
             IPathManager pathManager,
             IServerConfigurationManager serverConfigurationManager)
@@ -70,6 +73,7 @@ namespace MediaBrowser.MediaEncoding.Subtitles
             _mediaEncoder = mediaEncoder;
             _httpClientFactory = httpClientFactory;
             _mediaSourceManager = mediaSourceManager;
+            _libraryManager = libraryManager;
             _subtitleParser = subtitleParser;
             _pathManager = pathManager;
             _serverConfigurationManager = serverConfigurationManager;
@@ -133,6 +137,13 @@ namespace MediaBrowser.MediaEncoding.Subtitles
 
             var subtitleStream = mediaSource.MediaStreams
                .First(i => i.Type == MediaStreamType.Subtitle && i.Index == subtitleStreamIndex);
+
+            if (mediaSource.IsOrderedEdition
+                && OrderedEditionMediaSource.FindTimeline(item.Id, item.OrderedChapterTimelines, mediaSource.Id) is { } timeline)
+            {
+                return await GetOrderedEditionSubtitles(item, timeline, subtitleStream, outputFormat, startTimeTicks, endTimeTicks, preserveOriginalTimestamps, cancellationToken)
+                    .ConfigureAwait(false);
+            }
 
             var (stream, info) = await GetSubtitleStream(mediaSource, subtitleStream, cancellationToken)
                         .ConfigureAwait(false);

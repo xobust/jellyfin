@@ -86,8 +86,8 @@ public static class OrderedEditionMediaSource
 
     /// <summary>
     /// Creates the ordered-edition source from the item's physical source, or returns null when none is needed.
-    /// The runtime is the virtual duration, streams are those of the layout (main) file without subtitles
-    /// (not supported in v1), and direct play/stream are disabled so clients are served through the transcoder.
+    /// The runtime is the virtual duration, streams are those of the main file (text subtitles only), and direct
+    /// play/stream are disabled so clients are served through the transcoder.
     /// </summary>
     /// <param name="itemId">The item id.</param>
     /// <param name="timeline">The persisted timeline of one edition, if any.</param>
@@ -111,9 +111,18 @@ public static class OrderedEditionMediaSource
         source.SupportsDirectPlay = false;
         source.SupportsDirectStream = false;
         source.SupportsTranscoding = true;
-        source.MediaStreams = source.MediaStreams.Where(s => s.Type != MediaStreamType.Subtitle).ToList();
-        source.MediaAttachments = Array.Empty<MediaAttachment>();
-        source.DefaultSubtitleStreamIndex = null;
+
+        // Text subtitles are stitched across the parts when requested (see OrderedChapterSubtitleMatcher); graphical
+        // ones cannot be, and burning them in is not supported either. The attachments (fonts) are the main file's.
+        source.MediaStreams = source.MediaStreams
+            .Where(s => s.Type != MediaStreamType.Subtitle || s.IsTextSubtitleStream)
+            .ToList();
+        if (source.DefaultSubtitleStreamIndex is { } defaultSubtitle
+            && !source.MediaStreams.Any(s => s.Type == MediaStreamType.Subtitle && s.Index == defaultSubtitle))
+        {
+            source.DefaultSubtitleStreamIndex = null;
+        }
+
         return source;
     }
 }
