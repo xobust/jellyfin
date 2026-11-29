@@ -157,6 +157,8 @@ public class EncodingHelperDoviTests
             Mock.Of<ISubtitleEncoder>(),
             Mock.Of<IConfiguration>(),
             Mock.Of<IConfigurationManager>(),
-            Mock.Of<IPathManager>());
+            Mock.Of<IPathManager>(),
+            Mock.Of<MediaBrowser.Controller.Streaming.IOrderedChapterTimelineBuilder>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<EncodingHelper>.Instance);
     }
 }

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Chapters>
+  <EditionEntry>
+    <EditionFlagHidden>0</EditionFlagHidden>
+    <EditionFlagDefault>1</EditionFlagDefault>
+    <EditionFlagOrdered>1</EditionFlagOrdered>
+    <ChapterAtom>
+      <ChapterUID>1</ChapterUID>
+      <ChapterTimeStart>00:00:00.000000000</ChapterTimeStart>
+      <ChapterTimeEnd>00:00:05.000000000</ChapterTimeEnd>
+      <ChapterSegmentUID format="hex">00112233445566778899aabbccddeeff</ChapterSegmentUID>
+      <ChapterDisplay><ChapterString>Opening</ChapterString><ChapterLanguage>eng</ChapterLanguage></ChapterDisplay>
+    </ChapterAtom>
+    <ChapterAtom>
+      <ChapterUID>2</ChapterUID>
+      <ChapterTimeStart>00:00:03.300000000</ChapterTimeStart>
+      <ChapterTimeEnd>00:00:17.700000000</ChapterTimeEnd>
+      <ChapterDisplay><ChapterString>Episode</ChapterString><ChapterLanguage>eng</ChapterLanguage></ChapterDisplay>
+    </ChapterAtom>
+    <ChapterAtom>
+      <ChapterUID>3</ChapterUID>
+      <ChapterTimeStart>00:00:00.000000000</ChapterTimeStart>
+      <ChapterTimeEnd>00:00:04.960000000</ChapterTimeEnd>
+      <ChapterSegmentUID format="hex">ffeeddccbbaa99887766554433221100</ChapterSegmentUID>
+      <ChapterDisplay><ChapterString>Ending</ChapterString><ChapterLanguage>eng</ChapterLanguage></ChapterDisplay>
+    </ChapterAtom>
+  </EditionEntry>
+</Chapters>

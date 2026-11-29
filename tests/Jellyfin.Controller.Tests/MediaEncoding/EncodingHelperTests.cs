@@ -397,6 +397,8 @@ public class EncodingHelperTests
             subtitleEncoder.Object,
             config.Object,
             configurationManager.Object,
-            pathManager.Object);
+            pathManager.Object,
+            Mock.Of<MediaBrowser.Controller.Streaming.IOrderedChapterTimelineBuilder>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<EncodingHelper>.Instance);
     }
 }
