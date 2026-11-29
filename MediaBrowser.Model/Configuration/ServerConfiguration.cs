@@ -204,6 +204,12 @@ public class ServerConfiguration : BaseApplicationConfiguration
 
     public bool EnableFolderView { get; set; } = false;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether Matroska ordered chapters (segment linking) are read from library files
+    /// and offered as a stitched playback edition. Experimental, so disabled by default.
+    /// </summary>
+    public bool EnableOrderedChapters { get; set; } = false;
+
     public bool EnableGroupingMoviesIntoCollections { get; set; } = false;
 
     public bool EnableGroupingShowsIntoCollections { get; set; } = false;
